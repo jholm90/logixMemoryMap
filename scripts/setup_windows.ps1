@@ -8,7 +8,7 @@
        installer from python.org, checks its Python Software Foundation signature and
        installs it for the current user only: no administrator rights.
     2. Creates .venv in the repository folder and installs the analyzer into it
-       (`pip install .`, as the README does). Nothing is installed system-wide apart
+       (`pip install -e .`, editable, so a `git pull` takes effect without running this again). Nothing is installed system-wide apart
        from Python itself.
     3. Self-check: loads the sizing model and builds the UI application.
     4. Puts an "L5X Memory Analyzer" shortcut on the desktop (runs
@@ -123,7 +123,7 @@ try {
 
     Step 'Installing the analyzer and its dependencies (Flask, waitress, PyYAML, openpyxl)'
     Invoke-Checked $VenvPy @('-m', 'pip', 'install', '--disable-pip-version-check', '--upgrade', 'pip') 'Upgrading pip'
-    Invoke-Checked $VenvPy @('-m', 'pip', 'install', '--disable-pip-version-check', $Repo) 'Installing the analyzer'
+    Invoke-Checked $VenvPy @('-m', 'pip', 'install', '--disable-pip-version-check', '-e', $Repo) 'Installing the analyzer'
 
     Step 'Self-check: loading the sizing model and building the UI'
     $check = 'import waitress, openpyxl; ' +

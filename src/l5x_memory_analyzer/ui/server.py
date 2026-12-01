@@ -561,6 +561,23 @@ def _child_confidence(child, state):
 APP_ID = "l5x-memory-analyzer"
 
 
+def _code_fingerprint() -> str:
+    """A hash of the package's own source, model and UI files as this process loaded them.
+    A launch compares it with a running server's, so a server started before a `git pull`
+    is replaced rather than reused (it otherwise kept serving the old engine)."""
+    import hashlib
+    root = Path(__file__).resolve().parent.parent
+    h = hashlib.sha256()
+    for f in sorted(root.rglob("*")):
+        if f.suffix in (".py", ".yaml", ".yml", ".js", ".css", ".html") and "__pycache__" not in f.parts:
+            h.update(str(f.relative_to(root)).encode())
+            h.update(f.read_bytes())
+    return h.hexdigest()[:16]
+
+
+CODE_FINGERPRINT = _code_fingerprint()
+
+
 def create_app(l5x_path: str | Path | None = None) -> Flask:
     app = Flask(__name__, static_folder=str(STATIC_DIR), static_url_path="")
     app.config["state"] = _load_state(l5x_path, str(l5x_path), from_bytes=False) if l5x_path else None
@@ -572,7 +589,7 @@ def create_app(l5x_path: str | Path | None = None) -> Flask:
 
     @app.get("/api/instance")
     def instance():
-        return jsonify({"app": APP_ID, "pid": os.getpid()})
+        return jsonify({"app": APP_ID, "pid": os.getpid(), "code": CODE_FINGERPRINT})
 
     @app.post("/api/heartbeat")
     def heartbeat():
@@ -899,16 +916,44 @@ def create_app(l5x_path: str | Path | None = None) -> Flask:
     return app
 
 
-def running_instance(host: str, port: int, timeout: float = 0.5) -> bool:
-    """True when this analyzer is already serving on host:port. Asked directly, with
-    no proxy: a system proxy setting must not answer for 127.0.0.1."""
+def _instance_info(host: str, port: int, timeout: float = 0.5) -> dict | None:
+    """What this analyzer serving on host:port says about itself, or None. Asked
+    directly, with no proxy: a system proxy setting must not answer for 127.0.0.1."""
     import urllib.request
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     try:
         with opener.open(f"http://{host}:{port}/api/instance", timeout=timeout) as resp:
-            return json.loads(resp.read().decode("utf-8")).get("app") == APP_ID
+            info = json.loads(resp.read().decode("utf-8"))
     except Exception:
+        return None
+    return info if isinstance(info, dict) and info.get("app") == APP_ID else None
+
+
+def running_instance(host: str, port: int, timeout: float = 0.5) -> bool:
+    """True when this analyzer is already serving on host:port."""
+    return _instance_info(host, port, timeout) is not None
+
+
+def _replace_stale_instance(host: str, port: int) -> bool:
+    """Stop an analyzer on host:port that runs other code than this process (started
+    before a pull, or from an older install). True when it was stopped."""
+    info = _instance_info(host, port)
+    if info is None or info.get("code") == CODE_FINGERPRINT:
         return False
+    pid = info.get("pid")
+    if not isinstance(pid, int) or pid == os.getpid():
+        return False
+    import signal
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except OSError:
+        return False
+    for _ in range(40):
+        time.sleep(0.25)
+        if _instance_info(host, port, timeout=0.25) is None:
+            time.sleep(0.5)   # let the port be released
+            return True
+    return False
 
 
 def _bind_exclusive(host: str, port: int) -> socket.socket | None:
@@ -939,6 +984,7 @@ def run(l5x_path: str | Path | None, host: str = "127.0.0.1", port: int = 8765, 
     import webbrowser
 
     url = f"http://{host}:{port}"
+    _replace_stale_instance(host, port)
     already = running_instance(host, port)
     sock = None if already else _bind_exclusive(host, port)
     if sock is None:

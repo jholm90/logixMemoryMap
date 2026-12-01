@@ -495,7 +495,7 @@ conventions drift; rung text does not.
 | `conversion_status.py` | cross-reference committed files against the conversion log |
 | `extract_module_data.py`, `extract_kinetix_data.py` | pull real module shapes out of the corpus |
 | `l5x_validator/` | schema validation helpers |
-| `LaunchUI.pyw` | double-click launcher for the UI, no console window |
+| `LaunchUI.pyw` | double-click launcher for the UI, no console window. Runs the repository's own code, so a `git pull` takes effect at the next launch; a server still running older code (it reports a fingerprint of its code at `/api/instance`) is stopped and replaced rather than reused |
 
 > **`strip_ladder.py` is deleted.** Deriving variants of a real export by
 > rewriting its XML is forbidden — see the read-only rule in `CLAUDE.md`. Its
