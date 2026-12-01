@@ -69,6 +69,19 @@ groups is the first thing to test on the customer programs when they are back: c
 readings of the v32 program (realprog_16) with those of the v35 programs (realprog_44, _46, _18).
 realprog_09 and _47 are v32 as well and still carry readings from adopted ACDs.
 
+### 0zt — realprog_50, the first v36+ program: predicted blind, 2026-12-01
+
+**Prediction, written before any reading: 5,162,316 bytes** (engine `bfa0620` + the fix below), a 1756-L908TS
+at v38.11, standard (SafetyInfo off). Its reading is a blind test, the first since 2026-10-23. Unpriced: one
+flat-charged zero-connection 1769-AENTR, six datatype alarm definitions (OQ-ALARMDEF), one protected AOI.
+
+**Fixed on it: v36+ spellings after a branch close.** `canonical_rung_text` (and lint's `to_v36_spelling`)
+would not match a mnemonic straight after `]`, but `]EQ(` is the first instruction after a branch closes.
+76 MOVE / EQ / LT / NE / GT / LIMIT calls priced at zero; +2,800 on this program. The v35 programs are
+unaffected (their names never needed respelling). The rename table is unchanged and complete as far as the
+evidence goes: the converter's 16-name map, all 16 captured clean at v38 (OQ-V36MNEMONIC), and this export
+uses no other renamed name and no v35 spelling.
+
 ### 0zs — Customer-program review, 2026-11-16 (17 counted programs on disk, engine unchanged)
 
 Score on the programs on disk: mean 1.06%, worst 2.02% (realprog_16), NOT MET. No engine change came

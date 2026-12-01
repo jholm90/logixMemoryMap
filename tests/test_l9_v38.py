@@ -42,6 +42,11 @@ def test_canonical_rung_text_maps_every_v36_spelling():
     assert canonical_rung_text("GE(Inst,A)", frozenset({"GE"})) == "GE(Inst,A)"
 
 
+def test_canonical_rung_text_after_a_branch_close():
+    # The first instruction after "]" is a real call, not part of an operand.
+    assert canonical_rung_text("[XIC(A) ,XIC(B) ]EQ(C,0)MOVE(1,D);") == "[XIC(A) ,XIC(B) ]EQU(C,0)MOV(1,D);"
+
+
 def test_v36_spelling_prices_identically():
     v35 = _file(major="38", software="38.02")
     v36 = to_v36_spelling(v35)

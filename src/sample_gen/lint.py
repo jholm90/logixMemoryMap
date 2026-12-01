@@ -631,7 +631,7 @@ def to_v36_spelling(l5x_text: str) -> str:
     Only CDATA rung bodies are touched, so a tag or member that happens to be
     named MOV or GEQ is untouched unless it is written as a call."""
     call = re.compile(
-        r"(?<![A-Za-z0-9_.\]])("
+        r"(?<![A-Za-z0-9_.])("
         + "|".join(sorted(_V35_SPELLINGS, key=len, reverse=True)) + r")(?=\()")
 
     def rung(m: re.Match) -> str:

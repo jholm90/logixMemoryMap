@@ -48,13 +48,17 @@ _INSTRUCTION_CALL = re.compile(r"\b(THRSe|IsINF|IsNAN|[A-Z][A-Z0-9_]*)\(")
 # v35 spelling, so rung text is rewritten to it once, where it is read, and a
 # v36+ file prices exactly like the same program at v35. A file-declared AOI of
 # the same name wins over the rename.
+#
+# A name straight after "]" is an instruction (the first one after a branch
+# closes, "...]EQ(A,0)OTE(B)"), so "]" must not block the match: it did until
+# 2026-12-01, and every renamed instruction after a branch close went unpriced.
 V36_MNEMONIC_ALIASES = {
     "EQ": "EQU", "NE": "NEQ", "GT": "GRT", "GE": "GEQ", "LT": "LES", "LE": "LEQ",
     "MOVE": "MOV", "LIMIT": "LIM", "SQRT": "SQR", "TRUNC": "TRN", "EXPT": "XPY",
     "ACOS": "ACS", "ASIN": "ASN", "ATAN": "ATN", "TO_BCD": "TOD", "BCD_TO": "FRD",
 }
 _V36_CALL = re.compile(
-    r"(?<![A-Za-z0-9_.\]])("
+    r"(?<![A-Za-z0-9_.])("
     + "|".join(sorted(V36_MNEMONIC_ALIASES, key=len, reverse=True))
     + r")(?=\()"
 )
