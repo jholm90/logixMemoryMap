@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import re
 import socket
 import threading
@@ -561,6 +562,31 @@ def _child_confidence(child, state):
 APP_ID = "l5x-memory-analyzer"
 
 
+_CODE_SUFFIXES = (".py", ".yaml", ".yml", ".js", ".css", ".html")
+
+
+def _code_files() -> list[Path]:
+    root = Path(__file__).resolve().parent.parent
+    return sorted(f for f in root.rglob("*")
+                  if f.suffix in _CODE_SUFFIXES and "__pycache__" not in f.parts)
+
+
+def _source_signature() -> tuple:
+    """Cheap stand-in for the fingerprint (names, sizes, modification times), polled to
+    notice a `git pull` under a running server."""
+    out = []
+    for f in _code_files():
+        try:
+            st = f.stat()
+        except OSError:
+            continue
+        out.append((str(f), st.st_size, st.st_mtime_ns))
+    return tuple(out)
+
+
+SOURCE_SIGNATURE = _source_signature()
+
+
 def _code_fingerprint() -> str:
     """A hash of the package's own source, model and UI files as this process loaded them.
     A launch compares it with a running server's, so a server started before a `git pull`
@@ -568,10 +594,9 @@ def _code_fingerprint() -> str:
     import hashlib
     root = Path(__file__).resolve().parent.parent
     h = hashlib.sha256()
-    for f in sorted(root.rglob("*")):
-        if f.suffix in (".py", ".yaml", ".yml", ".js", ".css", ".html") and "__pycache__" not in f.parts:
-            h.update(str(f.relative_to(root)).encode())
-            h.update(f.read_bytes())
+    for f in _code_files():
+        h.update(str(f.relative_to(root)).encode())
+        h.update(f.read_bytes())
     return h.hexdigest()[:16]
 
 
@@ -956,6 +981,38 @@ def _replace_stale_instance(host: str, port: int) -> bool:
     return False
 
 
+def _restart_on_code_change(host: str, port: int, idle_exit_minutes: float | None,
+                            poll_seconds: float = 2.0) -> None:
+    """Watch this package's files; when they change (a `git pull`) and settle, start a
+    fresh server on the same port, which stops this one (its code differs) and takes
+    over. A launcher that finds a server already running and hands it a file then
+    reaches the new code without anyone restarting anything."""
+    import subprocess
+    while True:
+        time.sleep(poll_seconds)
+        sig = _source_signature()
+        if sig == SOURCE_SIGNATURE:
+            continue
+        time.sleep(poll_seconds)
+        if _source_signature() != sig:
+            continue   # still being written
+        src = str(Path(__file__).resolve().parent.parent.parent)
+        code = (f"import sys; sys.path.insert(0, {src!r}); "
+                f"from l5x_memory_analyzer.ui.server import run; "
+                f"run(None, host={host!r}, port={port}, idle_exit_minutes={idle_exit_minutes!r})")
+        python = Path(sys.executable)
+        windowless = python.with_name("pythonw.exe")
+        flags = 0
+        if os.name == "nt":
+            flags = 0x00000008 | 0x00000200 | 0x08000000   # detached, new group, no window
+            if windowless.exists():
+                python = windowless
+        subprocess.Popen([str(python), "-c", code], close_fds=True, creationflags=flags,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=os.name != "nt")
+        return   # the new server stops this process once it is up
+
+
 def _bind_exclusive(host: str, port: int) -> socket.socket | None:
     """The listening socket, or None when the port is taken.
 
@@ -1003,6 +1060,8 @@ def run(l5x_path: str | Path | None, host: str = "127.0.0.1", port: int = 8765, 
         sock.close()
         raise SystemExit(f"error: {exc}") from exc
 
+    threading.Thread(target=_restart_on_code_change, args=(host, port, idle_exit_minutes),
+                     daemon=True).start()
     if idle_exit_minutes:
         def exit_when_idle():
             while True:
