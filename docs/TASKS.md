@@ -71,9 +71,20 @@ realprog_09 and _47 are v32 as well and still carry readings from adopted ACDs.
 
 ### 0zt — realprog_50, the first v36+ program: predicted blind, 2026-12-01
 
+**Reading 5,237,810 (owner, 2026-12-01): engine −1.44%, under by 75,494.** Blind: the prediction below
+was committed (`22ce563`) before the reading arrived. Inside 2%, outside 1%, and on the same side as the
+v35 under-reads. Counted with the 16 others on disk: mean 1.134%, worst −2.018% (realprog_16), 8/17
+inside 1%, 16/17 inside 2%, NOT MET. The scorers had been dropping it as a safety processor (any catalog
+ending in S); 1756-L9xxTS is the ControlLogix 5590, standard, and is now exempt in `quick_eval.py` and
+`real_program_report.py`. `REAL_PROGRAM_REPORT.md` not regenerated: realprog_08/44/45 and every safety
+program are off this machine, and a run here would drop their rows.
+
 **Prediction, written before any reading: 5,162,316 bytes** (engine `bfa0620` + the fix below), a 1756-L908TS
 at v38.11, standard (SafetyInfo off). Its reading is a blind test, the first since 2026-10-23. Unpriced: one
-flat-charged zero-connection 1769-AENTR, six datatype alarm definitions (OQ-ALARMDEF), one protected AOI.
+flat-charged zero-connection 1769-AENTR and one protected AOI. Its six P_PID datatype alarm definitions are
+Studio's stock templates (nothing in the program uses P_PID) and were flagged unpriced; the alarmdef_*
+captures measure every such definition free, so the flag is removed (MEMORY_MODEL.md, "Datatype alarm
+definitions"); the price does not move.
 
 **Fixed on it: v36+ spellings after a branch close.** `canonical_rung_text` (and lint's `to_v36_spelling`)
 would not match a mnemonic straight after `]`, but `]EQ(` is the first instruction after a branch closes.

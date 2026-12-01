@@ -1801,6 +1801,15 @@ weighted with the same per-instruction table as any ordinary routine.
 
 ---
 
+## Datatype alarm definitions — KNOWN, free
+
+An `<AlarmDefinitions>` / `<DatatypeAlarmDefinition>` alarm template on a data type costs **0**. The
+`alarmdef_*` captures read the same with 0, 1, 2, 4, 8 or 16 member alarms, with message text of 0 to
+512 characters, at v35 and v38 on a 1756-L81E and on a 1756-L902TS; and a file with a definition reads
+byte for byte what its control without one reads at 1, 4 and 16 tags of the defined type. Every v38
+export carries Studio's stock P_PID definitions whether or not the program uses P_PID; they are not a
+gap. Tag-level alarm conditions (below) are a different feature and are priced.
+
 ## Tag-based alarm conditions — FITTED
 
     alarm_conditions = 800 file base

@@ -75,7 +75,7 @@ _DEAD_PROCESSOR = re.compile(r"1756-L7|^1769-|L1[0-9]ER|L2[0-9]ER|L3[0-9]ER", re
 # processors only. A safety controller keeps safety tags and safety logic in a
 # separate memory partition, so its standard Capacity reading is not the same
 # quantity the model is built to predict. --include-safety puts them back.
-_SAFETY_PROCESSOR = re.compile(r"-L\w*S[23]?$", re.I)
+_SAFETY_PROCESSOR = re.compile(r"-L\w*(?<!T)S[23]?$", re.I)  # not 1756-L9xxTS: ControlLogix 5590, standard
 _HEADER_PROCESSOR = re.compile(r'ProcessorType="([^"]+)"')
 
 

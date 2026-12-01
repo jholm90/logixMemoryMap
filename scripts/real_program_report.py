@@ -39,7 +39,7 @@ from sample_gen.manifest_store import load_manifest  # noqa: E402
 
 STOP_MEAN_PCT, STOP_MAX_PCT = 1.0, 2.0
 PROTECTED_EXCLUSION_THRESHOLD = 10  # the same rule as quick_eval.py
-SAFETY_PROCESSOR = re.compile(r"-L\w*S[23]?$", re.I)
+SAFETY_PROCESSOR = re.compile(r"-L\w*(?<!T)S[23]?$", re.I)  # not 1756-L9xxTS: ControlLogix 5590, standard
 HISTORY_HEADER = "| date | engine | standard: counted | mean | worst | in 1% | in 2% | 1756/5069 safety ctl standard: mean / worst | 1769 standard: mean / worst | safety partition: mean / worst |"
 # Words a file name may contain that this report also uses on its own.
 GENERIC = {"safety", "main", "line", "real", "export"}
